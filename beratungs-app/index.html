@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beratungs-Archiv – Spracherfassung</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --ink: #1c2333;
+    --muted: #6b7280;
+    --accent: #2f6fed;
+    --accent-dark: #1e4fc4;
+    --ok: #178a4c;
+    --danger: #d33;
+    --border: #e3e7f0;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  header h1 { font-size: 20px; margin: 0; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .badge {
+    background: #eaf1ff;
+    color: var(--accent-dark);
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px 16px 60px;
+    display: grid;
+    grid-template-columns: minmax(320px, 420px) 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 16px; }
+  .mic-btn {
+    width: 100%;
+    padding: 16px;
+    font-size: 17px;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .mic-btn:hover { background: var(--accent-dark); }
+  .mic-btn.recording {
+    background: var(--danger);
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(221, 51, 51, 0.45); }
+    70% { box-shadow: 0 0 0 14px rgba(221, 51, 51, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(221, 51, 51, 0); }
+  }
+  .status {
+    min-height: 20px;
+    font-size: 13px;
+    color: var(--muted);
+    margin: 10px 0 4px;
+    font-style: italic;
+    word-break: break-word;
+  }
+  .heard {
+    background: #f7f9ff;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 13px;
+    color: var(--ink);
+    margin-bottom: 12px;
+    min-height: 18px;
+    word-break: break-word;
+  }
+  .fields label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 10px 0 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .field-row { display: flex; gap: 6px; }
+  .field-row input, .field-row select {
+    flex: 1;
+    min-width: 0;
+  }
+  input, select {
+    width: 100%;
+    padding: 9px 10px;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #fbfcfe;
+    color: var(--ink);
+    font-family: inherit;
+  }
+  input:focus, select:focus {
+    outline: 2px solid #bcd0ff;
+    border-color: var(--accent);
+  }
+  .mini-mic {
+    flex: 0 0 38px;
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    padding: 0;
+  }
+  .mini-mic.active { background: #ffe3e3; border-color: var(--danger); }
+  .actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .btn {
+    padding: 11px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .btn-primary { background: var(--ok); color: #fff; flex: 1; }
+  .btn-primary:hover { background: #10693a; }
+  .btn-ghost {
+    background: #fff;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--danger); border-color: var(--danger); }
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 14px;
+    line-height: 1.5;
+  }
+  .hint b { color: var(--ink); }
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .toolbar input[type="search"] { max-width: 260px; }
+  .toolbar .spacer { flex: 1; }
+  .toolbar .btn { padding: 9px 13px; font-size: 13px; }
+  .btn-outline {
+    background: #fff;
+    border: 1px solid var(--border);
+    color: var(--ink);
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .count { font-size: 13px; color: var(--muted); }
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: #f8faff;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--muted);
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+  }
+  tbody tr:hover { background: #f7f9ff; }
+  td.email { color: var(--accent-dark); word-break: break-all; }
+  td.date { white-space: nowrap; }
+  .tag {
+    display: inline-block;
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #eef2f9;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .tag.yes { background: #e3f6ec; color: var(--ok); }
+  .tag.no { background: #fdeaea; color: var(--danger); }
+  .row-actions { white-space: nowrap; }
+  .row-actions button {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    padding: 5px 9px;
+    font-size: 13px;
+    margin-right: 4px;
+  }
+  .row-actions button:hover { border-color: var(--accent); }
+  .row-actions button.del:hover { border-color: var(--danger); }
+  .empty {
+    padding: 34px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: #fff;
+    padding: 11px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 50;
+  }
+  .toast.show { opacity: 0.95; }
+  .err {
+    background: #fdeaea;
+    color: var(--danger);
+    border: 1px solid #f5c2c2;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    margin-bottom: 12px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>📋 Beratungs-Archiv</h1>
+    <p>Daten per Sprache erfassen – automatisch sortiert in die Tabelle. Alles bleibt lokal auf diesem PC.</p>
+  </div>
+  <span class="badge" id="speechSupport">Spracherkennung wird geprüft …</span>
+</header>
+
+<main>
+  <!-- ===== Erfassung ===== -->
+  <section class="card" id="captureCard">
+    <h2 id="captureTitle">Neue Beratung erfassen</h2>
+    <div class="err" id="errBox"></div>
+    <button class="mic-btn" id="micBtn">🎤 Aufnahme starten</button>
+    <div class="status" id="status">Sprich einfach: „Name Anna Müller, E-Mail anna.mueller at web punkt de, Thema BAföG, Folgeberatung nein, telefonisch, Datum heute“</div>
+    <div class="heard" id="heard"></div>
+
+    <div class="fields">
+      <label for="fDate">Datum</label>
+      <div class="field-row">
+        <input type="date" id="fDate">
+        <button class="mini-mic" data-field="date" title="Datum aufsagen">🎙️</button>
+      </div>
+
+      <label for="fName">Name der beratenen Person</label>
+      <div class="field-row">
+        <input type="text" id="fName" placeholder="z. B. Anna Müller">
+        <button class="mini-mic" data-field="name" title="Namen aufsagen">🎙️</button>
+      </div>
+
+      <label for="fEmail">E-Mail-Adresse</label>
+      <div class="field-row">
+        <input type="text" id="fEmail" placeholder="z. B. anna.mueller@web.de">
+        <button class="mini-mic" data-field="email" title="E-Mail aufsagen („at“ und „punkt“ werden erkannt)">🎙️</button>
+      </div>
+
+      <label for="fTopic">Thema der Beratung</label>
+      <div class="field-row">
+        <input type="text" id="fTopic" placeholder="z. B. BAföG, Ausbildung, Berufsunfähigkeitsversicherung">
+        <button class="mini-mic" data-field="topic" title="Thema aufsagen">🎙️</button>
+      </div>
+
+      <label for="fType">Beratungsart</label>
+      <div class="field-row">
+        <select id="fType">
+          <option value="">– bitte wählen –</option>
+          <option>Telefonisch</option>
+          <option>Vor Ort</option>
+          <option>Video</option>
+        </select>
+        <button class="mini-mic" data-field="type" title="Beratungsart aufsagen">🎙️</button>
+      </div>
+
+      <label for="fFollow">Folgeberatung</label>
+      <div class="field-row">
+        <select id="fFollow">
+          <option value="">– bitte wählen –</option>
+          <option>Ja</option>
+          <option>Nein</option>
+        </select>
+        <button class="mini-mic" data-field="follow" title="Ja oder Nein aufsagen">🎙️</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="saveBtn">💾 Speichern</button>
+      <button class="btn btn-ghost" id="discardBtn">Verwerfen</button>
+    </div>
+
+    <p class="hint">
+      <b>Sprechbefehle während der Aufnahme:</b><br>
+      „<b>speichern</b>“ oder „<b>fertig</b>“ → Eintrag wird gespeichert<br>
+      „<b>abbrechen</b>“ oder „<b>verwerfen</b>“ → Eingabe wird gelöscht<br><br>
+      Die kleinen 🎙️-Buttons daneben erfassen ein einzelnes Feld – praktisch zum Nachbessern.
+    </p>
+  </section>
+
+  <!-- ===== Tabelle ===== -->
+  <section>
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="🔍 Tabelle durchsuchen …">
+      <span class="count" id="count"></span>
+      <span class="spacer"></span>
+      <button class="btn btn-outline" id="csvBtn">⬇️ Excel-Export (CSV)</button>
+      <button class="btn btn-outline" id="backupBtn">⬇️ Backup (JSON)</button>
+      <button class="btn btn-outline" id="importBtn">⬆️ Backup laden</button>
+      <button class="btn btn-outline" id="clearBtn">🗑 Alles löschen</button>
+      <input type="file" id="importFile" accept=".json" hidden>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Datum</th>
+            <th>Name</th>
+            <th>E-Mail</th>
+            <th>Thema</th>
+            <th>Beratungsart</th>
+            <th>Folgeberatung</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty" id="empty">Noch keine Einträge. Sprich links deine erste Beratung ein. 🎤</div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/*__PARSER_START__*/
+var NUMBER_WORDS = {
+  'eins': 1, 'ein': 1, 'eine': 1, 'zwei': 2, 'drei': 3, 'vier': 4, 'fünf': 5,
+  'sechs': 6, 'sieben': 7, 'acht': 8, 'neun': 9, 'zehn': 10, 'elf': 11,
+  'zwölf': 12, 'dreizehn': 13, 'vierzehn': 14, 'fünfzehn': 15, 'sechzehn': 16,
+  'siebzehn': 17, 'achtzehn': 18, 'neunzehn': 19, 'zwanzig': 20, 'dreißig': 30,
+  'erste': 1, 'erster': 1, 'ersten': 1, 'zweite': 2, 'zweiter': 2, 'zweiten': 2,
+  'dritte': 3, 'dritter': 3, 'dritten': 3, 'vierte': 4, 'vierter': 4, 'vierten': 4,
+  'fünfte': 5, 'fünfter': 5, 'fünften': 5, 'sechste': 6, 'sechster': 6, 'sechsten': 6,
+  'siebte': 7, 'siebter': 7, 'siebten': 7, 'achte': 8, 'achter': 8, 'achten': 8,
+  'neunte': 9, 'neunter': 9, 'neunten': 9, 'zehnte': 10, 'zehnter': 10, 'zehnten': 10,
+  'elfte': 11, 'elfter': 11, 'elften': 11, 'zwölfte': 12, 'zwölfter': 12, 'zwölften': 12,
+  'dreizehnte': 13, 'vierzehnte': 14, 'fünfzehnte': 15, 'sechzehnte': 16,
+  'siebzehnte': 17, 'achtzehnte': 18, 'neunzehnte': 19, 'zwanzigste': 20,
+  'dreißigste': 30
+};
+(function () {
+  var unitsCard = ['', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'];
+  var unitsOrd = ['', 'einund', 'zweiund', 'dreiund', 'vierund', 'fünfund', 'sechsund', 'siebenund', 'achtund', 'neunund'];
+  [20, 30].forEach(function (base) {
+    var baseCard = base === 20 ? 'zwanzig' : 'dreißig';
+    var baseOrd = baseCard + 'ste';
+    for (var u = 1; u <= 9; u++) {
+      var n = base + u;
+      NUMBER_WORDS[unitsCard[u] + 'und' + baseCard] = n;
+      [unitsOrd[u] + baseOrd, unitsOrd[u] + baseOrd + 'r', unitsOrd[u] + baseOrd + 'n'].forEach(function (w) {
+        NUMBER_WORDS[w] = n;
+      });
+    }
+  });
+  ['dreizehnte', 'vierzehnte', 'fünfzehnte', 'sechzehnte', 'siebzehnte', 'achtzehnte',
+   'neunzehnte', 'zwanzigste', 'dreißigste'].forEach(function (w) {
+    var n = NUMBER_WORDS[w];
+    NUMBER_WORDS[w + 'r'] = n;
+    NUMBER_WORDS[w + 'n'] = n;
+  });
+})();
+
+var MONTH_WORDS = {
+  'januar': 1, 'februar': 2, 'märz': 3, 'maerz': 3, 'april': 4, 'mai': 5,
+  'juni': 6, 'juli': 7, 'august': 8, 'september': 9, 'oktober': 10,
+  'november': 11, 'dezember': 12, 'jan': 1, 'feb': 2, 'mrz': 3, 'apr': 4,
+  'jun': 6, 'jul': 7, 'aug': 8, 'sep': 9, 'okt': 10, 'dez': 12
+};
+
+var FIELD_KEYWORDS = [
+  { field: 'email', re: /e-?mail(?:adresse)?|\bmail\b/g },
+  { field: 'name', re: /\bname\b|heißt|heisst/g },
+  { field: 'topic', re: /\bthema\b|beratung zu|ging es um|es ging um|ging um|\bbetreff\b/g },
+  { field: 'follow', re: /folgeberatung|folgetermin|folgeberatung|erstberatung/g },
+  { field: 'type', re: /beratungsart|art der beratung/g },
+  { field: 'date', re: /\bdatum\b|\bam\b/g }
+];
+
+var FILLER = /^(?:ist|war|wäre|lautet|lautete|der|die|das|den|dem|okay|ok|bitte|danke|ähm|äh|und|also|so|nämlich|und zwar|dann|mal|bitte schön|des weiteren|außerdem)\b[,:]?\s*/i;
+
+function stripFillers(s) {
+  var prev;
+  do { prev = s; s = s.replace(FILLER, ''); } while (s !== prev);
+  return s.replace(/[\s,;.:!–-]+$/g, '').trim();
+}
+
+function capWords(s) {
+  return s.split(/\s+/).filter(Boolean).map(function (w) {
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  }).join(' ');
+}
+
+function wordsToEmail(s) {
+  var t = s.toLowerCase().replace(/[„“"']/g, ' ');
+  if (t.indexOf('@') !== -1 || /\S+\.\S+/.test(t.replace(/\s/g, '')) && t.indexOf(' ') === -1) {
+    return t.replace(/\s+/g, '');
+  }
+  var tokens = t.split(/[\s,]+/).filter(Boolean);
+  var out = '';
+  tokens.forEach(function (tok) {
+    if (/^(at|ät|add|ett|et)$/.test(tok)) out += '@';
+    else if (/^(punkt|dot)$/.test(tok)) out += '.';
+    else if (/^(bindestrich|minus|strich)$/.test(tok)) out += '-';
+    else if (/^(unterstrich)$/.test(tok)) out += '_';
+    else out += tok;
+  });
+  return out.replace(/\s+/g, '');
+}
+
+function parseSpokenDate(s) {
+  if (!s) return null;
+  var t = s.toLowerCase();
+  var today = new Date();
+  function iso(y, m, d) {
+    return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2);
+  }
+  function shift(days) {
+    var dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() - days);
+    return iso(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+  }
+  if (/\bvorgestern\b/.test(t)) return shift(2);
+  if (/\bgestern\b/.test(t)) return shift(1);
+  if (/\bheute\b/.test(t)) return shift(0);
+  if (/letzte[nr]?\s+woche/.test(t)) return shift(7);
+  if (/letzte[nr]?\s+monat/.test(t)) return shift(30);
+
+  var m = t.match(/(\d{1,2})\s*\.\s*(\d{1,2})\s*\.\s*(\d{2,4})?/);
+  if (m) {
+    var d = parseInt(m[1], 10), mo = parseInt(m[2], 10);
+    var y = m[3] ? parseInt(m[3], 10) : today.getFullYear();
+    if (y < 100) y += 2000;
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+      if (!m[3] && new Date(y, mo - 1, d) > today) y -= 1;
+      return iso(y, mo, d);
+    }
+  }
+
+  var monthNames = Object.keys(MONTH_WORDS).join('|');
+  var wRe = new RegExp('(\\d{1,2}|[a-zäöüß]+)\\s*\\.?\\s+(' + monthNames + ')\\b');
+  var wm = t.match(wRe);
+  if (wm) {
+    var day = NUMBER_WORDS[wm[1]];
+    if (day === undefined) day = parseInt(wm[1], 10);
+    var mon = MONTH_WORDS[wm[2]];
+    if (day >= 1 && day <= 31 && mon) {
+      var yy = today.getFullYear();
+      if (new Date(yy, mon - 1, day) > today) yy -= 1;
+      return iso(yy, mon, day);
+    }
+  }
+  return null;
+}
+
+function segmentsFor(text) {
+  var lower = text.toLowerCase();
+  var marks = [];
+  FIELD_KEYWORDS.forEach(function (kw) {
+    var re = new RegExp(kw.re.source, 'g');
+    var m;
+    while ((m = re.exec(lower)) !== null) {
+      marks.push({ field: kw.field, start: m.index, end: m.index + m[0].length });
+      if (m.index === re.lastIndex) re.lastIndex++;
+    }
+  });
+  marks.sort(function (a, b) { return a.start - b.start; });
+  var segs = {};
+  marks.forEach(function (mk, i) {
+    var nextStart = i + 1 < marks.length ? marks[i + 1].start : text.length;
+    segs[mk.field] = (segs[mk.field] ? segs[mk.field] + ' ' : '') +
+      text.slice(mk.end, nextStart);
+  });
+  return segs;
+}
+
+function detectType(text) {
+  var t = text.toLowerCase();
+  if (/telefon/.test(t)) return 'Telefonisch';
+  if (/vor ort|persönlich|lokal|beratungsstelle/.test(t)) return 'Vor Ort';
+  if (/video|online|zoom|teams|skype|videocall/.test(t)) return 'Video';
+  return '';
+}
+
+function detectFollow(text, seg) {
+  var hasKw = /folgeberatung|folgetermin|folgeberatung|erstberatung/.test(text.toLowerCase());
+  var scope = (seg !== undefined && seg.trim()) ? seg : (hasKw ? text : '');
+  if (!scope) return '';
+  var s = scope.toLowerCase();
+  if (/erstberatung/.test(s)) return 'Nein';
+  if (/kein|nicht|nein\b/.test(s)) return 'Nein';
+  if (/ja\b|gab es|war eine|folgetermin|folgeberatung/.test(s)) return 'Ja';
+  return '';
+}
+
+function emptyEntry() {
+  return { date: '', name: '', email: '', topic: '', type: '', follow: '' };
+}
+
+function parseTranscript(text) {
+  var entry = emptyEntry();
+  var segs = segmentsFor(text);
+
+  if (segs.name !== undefined) {
+    entry.name = capWords(stripFillers(segs.name.replace(/\bname\b|heißt|heisst/gi, '')));
+  }
+  if (segs.email !== undefined) {
+    var rawMail = stripFillers(segs.email.replace(/e-?mail(?:adresse)?|\bmail\b/gi, ''));
+    entry.email = wordsToEmail(rawMail);
+  }
+  if (segs.topic !== undefined) {
+    entry.topic = capWords(stripFillers(segs.topic.replace(/\bthema\b|beratung zu|ging es um|es ging um|ging um|\bbetreff\b/gi, '')));
+  }
+  entry.type = detectType(text);
+  entry.follow = detectFollow(text, segs.follow);
+  var dateSeg = segs.date !== undefined ? segs.date : text;
+  var parsedDate = parseSpokenDate(dateSeg);
+  if (parsedDate) entry.date = parsedDate;
+
+  return entry;
+}
+
+function isCommand(text) {
+  var t = text.toLowerCase();
+  if (/\b(speichern|speichere|fertig|eintrag speichern|das war alles|das war's)\b/.test(t)) return 'save';
+  if (/\b(abbrechen|verwerfen|vergiss es|alles löschen|neu anfangen)\b/.test(t)) return 'discard';
+  return null;
+}
+/*__PARSER_END__*/
+
+(function () {
+  'use strict';
+
+  var STORE_KEY = 'beratungen_v1';
+  var $ = function (id) { return document.getElementById(id); };
+  var fields = { date: $('fDate'), name: $('fName'), email: $('fEmail'), topic: $('fTopic'), type: $('fType'), follow: $('fFollow') };
+  var micBtn = $('micBtn');
+  var statusEl = $('status');
+  var heardEl = $('heard');
+  var tbody = $('tbody');
+  var editingId = null;
+  var entries = [];
+
+  try { entries = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch (e) { entries = []; }
+
+  function saveStore() {
+    localStorage.setItem(STORE_KEY, JSON.stringify(entries));
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  function showError(msg) {
+    var box = $('errBox');
+    if (!msg) { box.style.display = 'none'; return; }
+    box.textContent = msg;
+    box.style.display = 'block';
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    var p = iso.split('-');
+    return p.length === 3 ? p[2] + '.' + p[1] + '.' + p[0] : iso;
+  }
+
+  function todayIso() {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+
+  /* ---------- Spracherkennung ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var supportBadge = $('speechSupport');
+  if (!SR) {
+    supportBadge.textContent = '⚠️ Spracherkennung nicht verfügbar';
+    supportBadge.style.background = '#fdeaea';
+    supportBadge.style.color = '#a00';
+    statusEl.textContent = 'Dein Browser bietet keine Spracherkennung. Nutze Microsoft Edge oder Google Chrome – oder tippe die Felder einfach von Hand ein.';
+  } else {
+    supportBadge.textContent = '✅ Spracherkennung bereit (Deutsch)';
+  }
+
+  var recog = null;
+  var listening = false;
+  var fieldTarget = null;
+
+  function buildRecognition() {
+    var r = new SR();
+    r.lang = 'de-DE';
+    r.interimResults = true;
+    r.continuous = true;
+    r.onstart = function () {
+      listening = true;
+      micBtn.classList.add('recording');
+      micBtn.textContent = '⏹ Aufnahme beenden';
+      statusEl.textContent = fieldTarget ? 'Ich höre zu – bitte sprich das Feld ein …' : 'Ich höre zu … sprich die Daten ein.';
+    };
+    r.onresult = function (ev) {
+      var interim = '';
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        var res = ev.results[i];
+        if (res.isFinal) {
+          handleSpoken(res[0].transcript.trim());
+        } else {
+          interim += res[0].transcript;
+        }
+      }
+      heardEl.textContent = interim ? ('… ' + interim) : heardEl.textContent;
+      if (fieldTarget && interim) {
+        statusEl.textContent = '… ' + interim;
+      }
+    };
+    r.onerror = function (ev) {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        showError('Zugriff aufs Mikrofon wurde verweigert. Klicke auf das Schloss-Symbol in der Adressleiste und erlaube das Mikrofon.');
+        stopListening();
+      } else if (ev.error === 'no-speech') {
+        statusEl.textContent = 'Ich habe nichts gehört – versuche es noch einmal.';
+      } else if (ev.error === 'network') {
+        showError('Die Spracherkennung braucht eine Internetverbindung.');
+        stopListening();
+      }
+    };
+    r.onend = function () {
+      if (listening) {
+        try { r.start(); return; } catch (e) { /* ignore */ }
+      }
+      micBtn.classList.remove('recording');
+      micBtn.textContent = '🎤 Aufnahme starten';
+      listening = false;
+    };
+    return r;
+  }
+
+  function startListening(target) {
+    if (!SR) return;
+    fieldTarget = target || null;
+    if (!recog) recog = buildRecognition();
+    try { recog.stop(); } catch (e) { /* ignore */ }
+    try { recog.start(); } catch (e) { /* ignore */ }
+  }
+
+  function stopListening() {
+    listening = false;
+    if (recog) { try { recog.stop(); } catch (e) { /* ignore */ } }
+    micBtn.classList.remove('recording');
+    micBtn.textContent = '🎤 Aufnahme starten';
+  }
+
+  function handleSpoken(text) {
+    if (!text) return;
+    heardEl.textContent = 'Erkannt: „' + text + '“';
+
+    if (fieldTarget) {
+      applyToField(fieldTarget, text);
+      heardEl.textContent = '';
+      stopListening();
+      fieldTarget = null;
+      statusEl.textContent = 'Feld übernommen ✅';
+      return;
+    }
+
+    var cmd = isCommand(text);
+    if (cmd === 'save') {
+      var cleaned = text.replace(/\b(speichern|speichere|fertig|eintrag speichern|das war alles|das war's)\b/gi, ' ').trim();
+      if (cleaned) mergeIntoForm(parseTranscript(cleaned));
+      saveEntry();
+      return;
+    }
+    if (cmd === 'discard') {
+      resetForm();
+      statusEl.textContent = 'Eingabe verworfen.';
+      heardEl.textContent = '';
+      return;
+    }
+    mergeIntoForm(parseTranscript(text));
+  }
+
+  function mergeIntoForm(parsed) {
+    ['date', 'name', 'email', 'topic', 'type', 'follow'].forEach(function (k) {
+      if (parsed[k]) fields[k].value = parsed[k];
+    });
+    if (!fields.date.value) fields.date.value = todayIso();
+    statusEl.textContent = 'Felder aktualisiert – prüfe sie kurz und speichere.';
+  }
+
+  function applyToField(key, text) {
+    var v = text.trim();
+    if (key === 'name') fields.name.value = capWords(stripFillers(v.replace(/\b(name|heißt|heisst)\b/gi, '')));
+    else if (key === 'email') fields.email.value = wordsToEmail(stripFillers(v.replace(/e-?mail(?:adresse)?|\bmail\b/gi, '')));
+    else if (key === 'topic') fields.topic.value = capWords(stripFillers(v.replace(/\b(thema|betreff)\b/gi, '')));
+    else if (key === 'date') {
+      var d = parseSpokenDate(v);
+      fields.date.value = d || todayIso();
+      if (!d) toast('Kein Datum erkannt – heute eingesetzt.');
+    }
+    else if (key === 'type') {
+      var t = detectType(v);
+      if (t) fields.type.value = t;
+      else toast('Beratungsart nicht erkannt (telefonisch / vor Ort / Video).');
+    }
+    else if (key === 'follow') {
+      var f = /ja\b/.test(v.toLowerCase()) ? 'Ja' : (/nein\b/.test(v.toLowerCase()) ? 'Nein' : '');
+      if (f) fields.follow.value = f;
+      else toast('Bitte „Ja“ oder „Nein“ sagen.');
+    }
+  }
+
+  micBtn.addEventListener('click', function () {
+    if (listening) { stopListening(); statusEl.textContent = 'Aufnahme beendet.'; }
+    else startListening(null);
+  });
+
+  document.querySelectorAll('.mini-mic').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (listening) { stopListening(); btn.classList.remove('active'); return; }
+      document.querySelectorAll('.mini-mic').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      startListening(btn.dataset.field);
+      var oldOnend = recog.onend;
+      recog.onend = function () {
+        btn.classList.remove('active');
+        recog.onend = oldOnend;
+        oldOnend();
+      };
+    });
+  });
+
+  /* ---------- Formular / Speichern ---------- */
+  function resetForm() {
+    Object.keys(fields).forEach(function (k) { fields[k].value = ''; });
+    editingId = null;
+    $('captureTitle').textContent = 'Neue Beratung erfassen';
+    $('saveBtn').textContent = '💾 Speichern';
+    heardEl.textContent = '';
+    statusEl.textContent = 'Sprich einfach: „Name Anna Müller, E-Mail anna.mueller at web punkt de, Thema BAföG, Folgeberatung nein, telefonisch, Datum heute“';
+    showError('');
+  }
+
+  function saveEntry() {
+    var e = {
+      date: fields.date.value,
+      name: fields.name.value.trim(),
+      email: fields.email.value.trim(),
+      topic: fields.topic.value.trim(),
+      type: fields.type.value,
+      follow: fields.follow.value
+    };
+    if (!e.name && !e.email && !e.topic) {
+      showError('Es wurde nichts erkannt. Sprich z. B.: „Name Anna Müller, Thema BAföG, telefonisch, Datum heute“.');
+      return;
+    }
+    if (!e.date) e.date = todayIso();
+    showError('');
+    if (editingId !== null) {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].id === editingId) { e.id = editingId; entries[i] = e; break; }
+      }
+      toast('Eintrag aktualisiert ✅');
+    } else {
+      e.id = Date.now() + '' + Math.floor(Math.random() * 1000);
+      entries.push(e);
+      toast('Eintrag gespeichert ✅');
+    }
+    saveStore();
+    resetForm();
+    render();
+  }
+
+  $('saveBtn').addEventListener('click', saveEntry);
+  $('discardBtn').addEventListener('click', resetForm);
+
+  /* ---------- Tabelle ---------- */
+  function render() {
+    var q = $('search').value.trim().toLowerCase();
+    tbody.innerHTML = '';
+    var list = entries.slice().sort(function (a, b) {
+      return (b.date || '').localeCompare(a.date || '') || (b.id || '').localeCompare(a.id || '');
+    });
+    var shown = 0;
+    list.forEach(function (e) {
+      var hay = [e.date, e.name, e.email, e.topic, e.type, e.follow].join(' ').toLowerCase();
+      if (q && hay.indexOf(q) === -1) return;
+      shown++;
+      var tr = document.createElement('tr');
+      var followTag = e.follow === 'Ja' ? '<span class="tag yes">Ja</span>' :
+                      e.follow === 'Nein' ? '<span class="tag no">Nein</span>' : '<span class="tag">—</span>';
+      tr.innerHTML =
+        '<td class="date">' + fmtDate(e.date) + '</td>' +
+        '<td>' + esc(e.name) + '</td>' +
+        '<td class="email">' + esc(e.email) + '</td>' +
+        '<td>' + esc(e.topic) + '</td>' +
+        '<td>' + (e.type ? '<span class="tag">' + esc(e.type) + '</span>' : '—') + '</td>' +
+        '<td>' + followTag + '</td>' +
+        '<td class="row-actions">' +
+          '<button data-act="edit" data-id="' + e.id + '">✏️</button>' +
+          '<button data-act="del" data-id="' + e.id + '" class="del">🗑</button>' +
+        '</td>';
+      tbody.appendChild(tr);
+    });
+    $('empty').style.display = shown ? 'none' : 'block';
+    $('count').textContent = entries.length + ' Einträge gesamt';
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  tbody.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('button');
+    if (!btn) return;
+    var id = btn.dataset.id;
+    if (btn.dataset.act === 'edit') {
+      var e = entries.find(function (x) { return x.id === id; });
+      if (!e) return;
+      editingId = id;
+      fields.date.value = e.date || '';
+      fields.name.value = e.name || '';
+      fields.email.value = e.email || '';
+      fields.topic.value = e.topic || '';
+      fields.type.value = e.type || '';
+      fields.follow.value = e.follow || '';
+      $('captureTitle').textContent = 'Eintrag bearbeiten';
+      $('saveBtn').textContent = '💾 Änderungen speichern';
+      statusEl.textContent = 'Felder korrigieren (per 🎙️ oder Tastatur) und dann speichern.';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (btn.dataset.act === 'del') {
+      if (confirm('Diesen Eintrag wirklich löschen?')) {
+        entries = entries.filter(function (x) { return x.id !== id; });
+        saveStore();
+        render();
+        toast('Eintrag gelöscht.');
+      }
+    }
+  });
+
+  $('search').addEventListener('input', render);
+
+  /* ---------- Export / Backup ---------- */
+  function download(filename, content, mime) {
+    var blob = new Blob([content], { type: mime });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  $('csvBtn').addEventListener('click', function () {
+    if (!entries.length) { toast('Keine Einträge zum Exportieren.'); return; }
+    var rows = [['Datum', 'Name', 'E-Mail', 'Thema', 'Beratungsart', 'Folgeberatung']];
+    entries.slice().sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); })
+      .forEach(function (e) {
+        rows.push([fmtDate(e.date), e.name, e.email, e.topic, e.type, e.follow]);
+      });
+    var csv = '\uFEFF' + rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c || '').replace(/"/g, '""') + '"'; }).join(';');
+    }).join('\r\n');
+    download('beratungen.csv', csv, 'text/csv;charset=utf-8');
+    toast('CSV exportiert – direkt in Excel öffnbar ✅');
+  });
+
+  $('backupBtn').addEventListener('click', function () {
+    download('beratungen-backup.json', JSON.stringify(entries, null, 2), 'application/json');
+    toast('Backup gespeichert ✅');
+  });
+
+  $('importBtn').addEventListener('click', function () { $('importFile').click(); });
+  $('importFile').addEventListener('change', function (ev) {
+    var file = ev.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(reader.result);
+        if (!Array.isArray(data)) throw new Error('kein Array');
+        data.forEach(function (e) {
+          if (!e.id) e.id = Date.now() + '' + Math.floor(Math.random() * 1000);
+          var exists = entries.some(function (x) { return x.id === e.id; });
+          if (!exists) entries.push(e);
+        });
+        saveStore();
+        render();
+        toast('Backup geladen ✅');
+      } catch (err) {
+        toast('Datei konnte nicht gelesen werden.');
+      }
+    };
+    reader.readAsText(file);
+    ev.target.value = '';
+  });
+
+  $('clearBtn').addEventListener('click', function () {
+    if (!entries.length) return;
+    if (confirm('Wirklich ALLE ' + entries.length + ' Einträge löschen? Das kann nicht rückgängig gemacht werden.')) {
+      entries = [];
+      saveStore();
+      render();
+      toast('Alle Einträge gelöscht.');
+    }
+  });
+
+  resetForm();
+  render();
+})();
+</script>
+</body>
+</html>
